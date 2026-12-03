@@ -32,23 +32,6 @@ class CustomerSerializer(serializers.ModelSerializer):
             UniqueValidator(queryset=Customer.objects.all()),
         ],
     )
-    address_line_2 = serializers.CharField(
-        max_length=255,
-        required=False,
-        allow_blank=True,
-    )
-    state_code = serializers.CharField(
-        max_length=2,
-        required=False,
-        allow_blank=True,
-    )
-    po_number = serializers.CharField(
-        max_length=100,
-        required=False,
-        allow_null=True,
-        allow_blank=True,
-    )
-
     class Meta:
         model = Customer
         fields = (

@@ -166,10 +166,11 @@ class CustomerMasterAPITests(APITestCase):
     def test_list_is_paginated(self):
         """Return at most one page of records with a working page parameter."""
         for index in range(21):
+            gst_suffix = str(index) if index < 10 else chr(ord("A") + index - 10)
             self.create_customer(
                 customer_identification=f"CUST-PAGE-{index}",
                 customer_name=f"Customer {index:02}",
-                gst_number=f"27AAAAA0000A1Z{index:X}",
+                gst_number=f"27AAAAA0000A1Z{gst_suffix}",
             )
         self.client.force_authenticate(user=self.engineer)
 
