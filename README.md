@@ -56,6 +56,17 @@ instead of local files.
 | `POST` | `/api/userdetails/change-password/` | Change the authenticated user's password |
 | `POST` | `/api/token/refresh/` | Rotate a refresh token and return a new access token |
 | `POST` | `/api/token/verify/` | Verify a submitted JWT |
+| `GET` | `/api/customers/` | List customers with name search, pagination, and active-status filtering |
+| `POST` | `/api/customers/` | Register a customer (admins and technical managers) |
+| `GET` | `/api/customers/<id>/` | Retrieve customer details |
+| `PUT` / `PATCH` | `/api/customers/<id>/` | Update a customer (admins and technical managers) |
+| `DELETE` | `/api/customers/<id>/` | Deactivate a customer (admins only) |
+
+Customer listing supports case-insensitive partial matching on `customer_name`
+via `?search=<text>`, page-number pagination via `?page=<number>`, and
+`?is_active=true|false|all` filtering. Results are paginated with 20 records
+per page by default (up to 100 via `page_size`). All customer endpoints require
+JWT authentication; calibration engineers have read-only access.
 
 Public registration is disabled. User creation requires an active account
 with `user_type=admin` and `is_staff=True`. Creating another application
