@@ -3,6 +3,7 @@
 from rest_framework.permissions import BasePermission
 
 from accounts.models import User
+from role_permissions.permissions import HasAppActionPermission
 
 
 class IsActiveEquipmentUser(BasePermission):
@@ -35,3 +36,13 @@ class CanManageEquipmentStatus(IsActiveEquipmentUser):
             super().has_permission(request, view)
             and request.user.user_type == User.UserType.ADMIN
         )
+
+
+class HasMasterEquipmentStatusPermission(HasAppActionPermission):
+    """Check activate_equipment or deactivate_equipment based on payload."""
+
+    def _resolve_target(self, request, view):
+        """Map is_active=False to deactivate_equipment and otherwise activate."""
+        if request.data.get("is_active") is False:
+            return "master_equipment", "deactivate_equipment"
+        return "master_equipment", "activate_equipment"

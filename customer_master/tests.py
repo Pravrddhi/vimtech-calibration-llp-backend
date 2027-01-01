@@ -1,9 +1,12 @@
 """Tests for customer master API behavior."""
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from role_permissions.seed import sync_existing_users_to_groups
 
 from .models import Customer
 
@@ -49,6 +52,7 @@ class CustomerMasterAPITests(APITestCase):
             password="safe-test-password-123",
             user_type=User.UserType.CALIBRATION_ENGINEER,
         )
+        sync_existing_users_to_groups(User, Group)
         self.list_url = reverse("customer-list")
 
     def create_customer(self, **overrides):
@@ -57,24 +61,33 @@ class CustomerMasterAPITests(APITestCase):
             **{**CUSTOMER_DATA, **overrides}
         )
 
-    def test_admin_and_manager_can_register_customer(self):
-        """Both allowed write roles may create records with audit metadata."""
-        for user, identification, gst_number in (
-            (self.admin, "CUST-ADMIN", "27BBBBB0000B1Z5"),
-            (self.manager, "CUST-MANAGER", "27CCCCC0000C1Z5"),
-        ):
-            payload = {
-                **CUSTOMER_DATA,
-                "customer_identification": identification,
-                "gst_number": gst_number,
-            }
-            self.client.force_authenticate(user=user)
-            response = self.client.post(self.list_url, payload, format="json")
+    def test_admin_can_register_customer_and_manager_is_denied_by_default(self):
+        """By default only admin may create customers; manager gets 403."""
+        admin_payload = {
+            **CUSTOMER_DATA,
+            "customer_identification": "CUST-ADMIN",
+            "gst_number": "27BBBBB0000B1Z5",
+        }
+        self.client.force_authenticate(user=self.admin)
+        admin_response = self.client.post(
+            self.list_url, admin_payload, format="json"
+        )
 
-            self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-            customer = Customer.objects.get(customer_identification=identification)
-            self.assertEqual(customer.created_by, user)
-            self.assertEqual(customer.updated_by, user)
+        self.assertEqual(admin_response.status_code, status.HTTP_201_CREATED)
+        customer = Customer.objects.get(customer_identification="CUST-ADMIN")
+        self.assertEqual(customer.created_by, self.admin)
+        self.assertEqual(customer.updated_by, self.admin)
+
+        manager_payload = {
+            **CUSTOMER_DATA,
+            "customer_identification": "CUST-MANAGER",
+            "gst_number": "27CCCCC0000C1Z5",
+        }
+        self.client.force_authenticate(user=self.manager)
+        manager_response = self.client.post(
+            self.list_url, manager_payload, format="json"
+        )
+        self.assertEqual(manager_response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_engineer_can_read_but_cannot_write(self):
         """Calibration engineers have read-only customer access."""
@@ -206,7 +219,7 @@ class CustomerMasterAPITests(APITestCase):
 
     def test_contact_number_and_state_code_are_validated(self):
         """Reject malformed mobile numbers and GST state-code mismatches."""
-        self.client.force_authenticate(user=self.manager)
+        self.client.force_authenticate(user=self.admin)
 
         invalid_contact = self.client.post(
             self.list_url,
@@ -230,7 +243,7 @@ class CustomerMasterAPITests(APITestCase):
     def test_invalid_gst_and_duplicate_customer_identifier_are_rejected(self):
         """Validate GSTIN structure and customer identification uniqueness."""
         self.create_customer()
-        self.client.force_authenticate(user=self.manager)
+        self.client.force_authenticate(user=self.admin)
 
         invalid_gst = self.client.post(
             self.list_url,
@@ -261,7 +274,7 @@ class CustomerMasterAPITests(APITestCase):
     def test_duplicate_gst_number_is_rejected(self):
         """Enforce GST uniqueness at the API boundary."""
         self.create_customer()
-        self.client.force_authenticate(user=self.manager)
+        self.client.force_authenticate(user=self.admin)
 
         response = self.client.post(
             self.list_url,
@@ -278,11 +291,11 @@ class CustomerMasterAPITests(APITestCase):
 
     def test_read_only_audit_and_status_fields_cannot_be_submitted(self):
         """Ignore client-supplied audit metadata and active status."""
-        self.client.force_authenticate(user=self.manager)
+        self.client.force_authenticate(user=self.admin)
         payload = {
             **CUSTOMER_DATA,
-            "created_by": self.admin.pk,
-            "updated_by": self.admin.pk,
+            "created_by": self.manager.pk,
+            "updated_by": self.manager.pk,
             "is_active": False,
         }
 
@@ -290,6 +303,6 @@ class CustomerMasterAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         customer = Customer.objects.get(pk=response.data["id"])
-        self.assertEqual(customer.created_by, self.manager)
-        self.assertEqual(customer.updated_by, self.manager)
+        self.assertEqual(customer.created_by, self.admin)
+        self.assertEqual(customer.updated_by, self.admin)
         self.assertTrue(customer.is_active)

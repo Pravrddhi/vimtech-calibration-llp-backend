@@ -1,7 +1,10 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from role_permissions.seed import sync_existing_users_to_groups
 
 from .models import MasterEquipment
 
@@ -44,26 +47,38 @@ class MasterEquipmentAPITests(APITestCase):
             password="TestPass123!",
             user_type=User.UserType.CALIBRATION_ENGINEER,
         )
+        sync_existing_users_to_groups(User, Group)
         self.list_url = reverse("equipment-list")
 
-    def test_allowed_roles_register_inactive_equipment(self):
-        for user, identifier in (
-            (self.admin, "VC/ADMIN/001"),
-            (self.manager, "VC/MANAGER/001"),
-        ):
-            self.client.force_authenticate(user=user)
-            response = self.client.post(
-                self.list_url,
-                {**EQUIPMENT_DATA, "equipment_id_number": identifier},
-                format="json",
-            )
-            self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-            equipment = MasterEquipment.objects.get(
-                equipment_id_number=identifier
-            )
-            self.assertFalse(equipment.is_active)
-            self.assertEqual(equipment.created_by, user)
-            self.assertEqual(equipment.updated_by, user)
+    def test_admin_registers_inactive_equipment_and_manager_cannot_create(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.post(
+            self.list_url,
+            {**EQUIPMENT_DATA, "equipment_id_number": "VC/ADMIN/001"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        equipment = MasterEquipment.objects.get(
+            equipment_id_number="VC/ADMIN/001"
+        )
+        self.assertFalse(equipment.is_active)
+        self.assertEqual(equipment.created_by, self.admin)
+        self.assertEqual(equipment.updated_by, self.admin)
+
+        self.client.force_authenticate(user=self.manager)
+        denied_create = self.client.post(
+            self.list_url,
+            {**EQUIPMENT_DATA, "equipment_id_number": "VC/MANAGER/001"},
+            format="json",
+        )
+        self.assertEqual(denied_create.status_code, status.HTTP_403_FORBIDDEN)
+
+        allowed_update = self.client.patch(
+            reverse("equipment-detail", args=[equipment.pk]),
+            {"least_count": "0.02 mm"},
+            format="json",
+        )
+        self.assertEqual(allowed_update.status_code, status.HTTP_200_OK)
 
     def test_engineer_cannot_register_or_update(self):
         self.client.force_authenticate(user=self.engineer)

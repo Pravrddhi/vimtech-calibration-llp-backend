@@ -6,13 +6,11 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from role_permissions.permissions import HasAppActionPermission
+
 from .models import MasterEquipment
 from .pagination import MasterEquipmentPagination
-from .permissions import (
-    CanManageEquipment,
-    CanManageEquipmentStatus,
-    IsActiveEquipmentUser,
-)
+from .permissions import HasMasterEquipmentStatusPermission
 from .serializers import MasterEquipmentSerializer
 
 
@@ -34,14 +32,23 @@ class MasterEquipmentViewSet(viewsets.ModelViewSet):
         "calibration_from",
     ]
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
+    app_action_map = {
+        "list": ("master_equipment", "view_equipment"),
+        "retrieve": ("master_equipment", "view_equipment"),
+        "create": ("master_equipment", "create_equipment"),
+        "update": ("master_equipment", "update_equipment"),
+        "partial_update": ("master_equipment", "update_equipment"),
+        "destroy": ("master_equipment", "delete_equipment"),
+    }
 
     def get_permissions(self):
-        if self.action in {"create", "update", "partial_update"}:
-            permission_classes = [IsAuthenticated, CanManageEquipment]
-        elif self.action in {"destroy", "status"}:
-            permission_classes = [IsAuthenticated, CanManageEquipmentStatus]
+        if self.action == "status":
+            permission_classes = [
+                IsAuthenticated,
+                HasMasterEquipmentStatusPermission,
+            ]
         else:
-            permission_classes = [IsAuthenticated, IsActiveEquipmentUser]
+            permission_classes = [IsAuthenticated, HasAppActionPermission]
         return [permission() for permission in permission_classes]
 
     def get_queryset(self):

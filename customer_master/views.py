@@ -5,13 +5,10 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from role_permissions.permissions import HasAppActionPermission
+
 from .models import Customer
 from .pagination import CustomerPagination
-from .permissions import (
-    CanDeactivateCustomers,
-    CanManageCustomers,
-    IsActiveCustomerMasterUser,
-)
 from .serializers import CustomerSerializer
 
 
@@ -24,25 +21,15 @@ class CustomerViewSet(viewsets.ModelViewSet):
     filter_backends = [filters.SearchFilter]
     search_fields = ["customer_name"]
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
-
-    def get_permissions(self):
-        """Apply role-specific permissions to each customer operation."""
-        if self.request.method in {"POST", "PUT", "PATCH"}:
-            permission_classes = [
-                IsAuthenticated,
-                CanManageCustomers,
-            ]
-        elif self.request.method == "DELETE":
-            permission_classes = [
-                IsAuthenticated,
-                CanDeactivateCustomers,
-            ]
-        else:
-            permission_classes = [
-                IsAuthenticated,
-                IsActiveCustomerMasterUser,
-            ]
-        return [permission() for permission in permission_classes]
+    permission_classes = [IsAuthenticated, HasAppActionPermission]
+    app_action_map = {
+        "list": ("customer_master", "view_customer"),
+        "retrieve": ("customer_master", "view_customer"),
+        "create": ("customer_master", "create_customer"),
+        "update": ("customer_master", "update_customer"),
+        "partial_update": ("customer_master", "update_customer"),
+        "destroy": ("customer_master", "delete_customer"),
+    }
 
     def list(self, request, *args, **kwargs):
         """Filter active records by default, with explicit status filtering."""

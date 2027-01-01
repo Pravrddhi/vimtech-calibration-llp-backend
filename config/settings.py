@@ -33,6 +33,8 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+print(f"Allowed hosts: {ALLOWED_HOSTS}")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -47,6 +49,8 @@ INSTALLED_APPS = [
     "accounts",
     "customer_master",
     "master_equipment",
+    "work_orders",
+    "role_permissions",
 ]
 
 MIDDLEWARE = [
@@ -186,7 +190,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "accounts.authentication.VersionedJWTAuthentication",
     ],
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.ScopedRateThrottle",
@@ -194,6 +198,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": "5/minute",
         "user_create": "10/hour",
+        "username_check": "60/minute",
         "password_change": "5/hour",
     },
     "DEFAULT_PERMISSION_CLASSES": [

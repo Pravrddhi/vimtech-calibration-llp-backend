@@ -31,4 +31,6 @@ urlpatterns = [
     path("api/", include("accounts.urls")),
     path("api/", include("customer_master.urls")),
     path("api/", include("master_equipment.urls")),
+    path("api/", include("work_orders.urls")),
+    path("api/", include("role_permissions.urls")),
 ]

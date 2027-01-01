@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<p>
+  Are you sure you want to <strong>{{ action_label }}</strong> the following
+  group action permission record(s)?
+</p>
+
+<ul>
+  {% for perm in permissions %}
+  <li>
+    <strong>{{ perm.group.name }}</strong> &mdash;
+    {{ perm.action.module.name }} / {{ perm.action.name }}
+    (currently: {% if perm.is_allowed %}Allowed{% else %}Denied{% endif %})
+  </li>
+  {% endfor %}
+</ul>
+
+<form method="post">
+  {% csrf_token %}
+  {% for perm in permissions %}
+  <input type="hidden" name="{{ action_checkbox_name }}" value="{{ perm.pk }}" />
+  {% endfor %}
+  <p>
+    <label for="id_reason">Reason (optional):</label><br />
+    <input type="text" id="id_reason" name="reason" style="width: 360px;" />
+  </p>
+  <input type="hidden" name="action" value="{{ action_name }}" />
+  <input type="hidden" name="apply" value="yes" />
+  <div class="submit-row">
+    <input type="submit" value="Confirm {{ action_label }}" class="default" />
+    <a href="." class="button cancel-link">Cancel</a>
+  </div>
+</form>
+{% endblock %}
