@@ -16,8 +16,12 @@ from rest_framework_simplejwt.token_blacklist.models import (
 from rest_framework_simplejwt.tokens import RefreshToken
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 
+from role_permissions.permissions import (
+    HasAppActionPermission,
+    IsActiveApplicationUser,
+)
+
 from .models import User
-from .permissions import IsApplicationAdmin
 from .serializers import (
     AdminUserCreateSerializer,
     ChangePasswordSerializer,
@@ -63,15 +67,6 @@ class LoginView(APIView):
                 {"detail": "Invalid username or password."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-        elif user.user_type != request.data['role']:
-            logger.warning(
-                            "Invalid Role event=login user_id=%s",
-                            user.pk,
-                        )
-            return Response(
-                            {"detail": "Invalid Role."},
-                            status=status.HTTP_401_UNAUTHORIZED,
-                        )
 
         logger.info(
             "authentication_succeeded event=login user_id=%s",
@@ -95,7 +90,10 @@ class LoginView(APIView):
 class AdminUserCreateView(APIView):
     """Create accounts through the authorized admin workflow."""
 
-    permission_classes = [IsAuthenticated, IsApplicationAdmin]
+    permission_classes = [
+        IsAuthenticated,
+        HasAppActionPermission.for_action("user_management", "create_user"),
+    ]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "user_create"
 
@@ -152,7 +150,10 @@ class AdminUserCreateView(APIView):
 class UsernameAvailabilityView(APIView):
     """Check username availability for authorized account administrators."""
 
-    permission_classes = [IsAuthenticated, IsApplicationAdmin]
+    permission_classes = [
+        IsAuthenticated,
+        HasAppActionPermission.for_action("user_management", "create_user"),
+    ]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "user_create"
 
@@ -196,7 +197,10 @@ class UsernameAvailabilityView(APIView):
 class UserDetailsView(APIView):
     """Return details for only the authenticated user."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [
+        IsAuthenticated,
+        HasAppActionPermission.for_action("user_management", "view_profile"),
+    ]
 
     @extend_schema(
         responses=UserSerializer,
@@ -213,7 +217,7 @@ class UserDetailsView(APIView):
 class ChangePasswordView(APIView):
     """Change the authenticated user's password and revoke refresh tokens."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsActiveApplicationUser]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "password_change"
 

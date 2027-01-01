@@ -8,6 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -16,6 +18,7 @@ from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from config.logging_handlers import DailyFileHandler
+from role_permissions.seed import sync_existing_users_to_groups
 
 
 User = get_user_model()
@@ -65,6 +68,7 @@ class AuthenticationAPITests(APITestCase):
 
     def setUp(self):
         """Create engineer and admin accounts for API tests."""
+        cache.clear()
         self.password = "safe-test-password-123"
         self.user = User.objects.create_user(
             username="engineer01",
@@ -77,6 +81,7 @@ class AuthenticationAPITests(APITestCase):
             user_type=User.UserType.ADMIN,
             is_staff=True,
         )
+        sync_existing_users_to_groups(User, Group)
 
     def test_login_returns_tokens_and_user_type(self):
         """Successful login returns both tokens and the database role."""
@@ -89,6 +94,25 @@ class AuthenticationAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("access", response.data)
         self.assertIn("refresh", response.data)
+        self.assertEqual(
+            response.data["user"]["user_type"],
+            User.UserType.CALIBRATION_ENGINEER,
+        )
+
+    def test_login_ignores_client_supplied_role_and_uses_db_role(self):
+        """Client-supplied role fields cannot override or block database roles."""
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": self.user.username,
+                "password": self.password,
+                "role": User.UserType.ADMIN,
+                "user_type": User.UserType.ADMIN,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
             response.data["user"]["user_type"],
             User.UserType.CALIBRATION_ENGINEER,
@@ -166,6 +190,9 @@ class AuthenticationAPITests(APITestCase):
         )
         self.assertFalse(created_user.is_staff)
         self.assertFalse(created_user.is_superuser)
+        self.assertTrue(
+            created_user.groups.filter(name="Calibration Engineer").exists()
+        )
         self.assertNotIn("access", response.data)
         self.assertNotIn("refresh", response.data)
 

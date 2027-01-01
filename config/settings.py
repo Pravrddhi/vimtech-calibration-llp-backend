@@ -33,6 +33,8 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+print(f"Allowed hosts: {ALLOWED_HOSTS}")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -47,6 +49,8 @@ INSTALLED_APPS = [
     "accounts",
     "customer_master",
     "master_equipment",
+    "work_orders",
+    "role_permissions",
 ]
 
 MIDDLEWARE = [

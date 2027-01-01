@@ -1,9 +1,13 @@
 """Validation and serialization for authentication API payloads."""
 
+from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
+
+from role_permissions.seed import USER_TYPE_TO_GROUP_NAME
 
 from .models import User
 
@@ -34,7 +38,6 @@ class LoginInputSerializer(serializers.Serializer):
         write_only=True,
         trim_whitespace=False,
     )
-    role = serializers.CharField(read_only=True)
 
 
 class LoginResponseSerializer(serializers.Serializer):
@@ -80,15 +83,21 @@ class AdminUserCreateSerializer(serializers.Serializer):
         return attrs
 
     def create(self, validated_data):
-        """Create an account with privilege flags derived from its role."""
+        """Create an account and assign its corresponding Django Group."""
         account_data = validated_data.copy()
         user_type = account_data.pop("user_type")
-        return User.objects.create_user(
-            **account_data,
-            user_type=user_type,
-            is_staff=user_type == User.UserType.ADMIN,
-            is_superuser=False,
-        )
+        group_name = USER_TYPE_TO_GROUP_NAME[user_type]
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                **account_data,
+                user_type=user_type,
+                is_staff=user_type == User.UserType.ADMIN,
+                is_superuser=False,
+            )
+            group, _ = Group.objects.get_or_create(name=group_name)
+            user.groups.add(group)
+        return user
 
 
 class UsernameAvailabilitySerializer(serializers.Serializer):
