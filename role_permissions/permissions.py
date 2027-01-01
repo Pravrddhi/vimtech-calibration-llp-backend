@@ -5,15 +5,53 @@ from rest_framework.permissions import BasePermission
 from .services import has_action_permission
 
 
+def _is_password_change_pending(user, request) -> bool:
+    """Return True if the user or the presented JWT still requires setup."""
+    if getattr(user, "must_change_password", False):
+        return True
+    auth = getattr(request, "auth", None)
+    return bool(auth is not None and auth.get("must_change_password") is True)
+
+
 class IsActiveApplicationUser(BasePermission):
-    """Require an authenticated, active application user."""
+    """Require an active user whose mandatory password setup is complete."""
 
     message = "An active authenticated user is required."
 
     def has_permission(self, request, view):
-        """Reject unauthenticated or inactive accounts."""
+        """Reject unauthenticated, inactive, or password-setup-pending users."""
         user = request.user
-        return bool(user and user.is_authenticated and user.is_active)
+        if not user or not user.is_authenticated or not user.is_active:
+            self.message = "An active authenticated user is required."
+            return False
+        if _is_password_change_pending(user, request):
+            self.message = (
+                "Password change is required before accessing this resource."
+            )
+            return False
+        return True
+
+
+class CanCompletePasswordChange(BasePermission):
+    """Allow active users to complete password setup, blocking stale tokens."""
+
+    message = "An active authenticated user is required."
+
+    def has_permission(self, request, view):
+        """Allow active users unless replaying an expired pre-setup token."""
+        user = request.user
+        if not user or not user.is_authenticated or not user.is_active:
+            self.message = "An active authenticated user is required."
+            return False
+        auth = getattr(request, "auth", None)
+        if (
+            not getattr(user, "must_change_password", False)
+            and auth is not None
+            and auth.get("must_change_password") is True
+        ):
+            self.message = "A fresh token is required after password setup."
+            return False
+        return True
 
 
 class HasAppActionPermission(BasePermission):
@@ -67,11 +105,19 @@ class HasAppActionPermission(BasePermission):
         return getattr(view, "required_app_permission", (None, None))
 
     def has_permission(self, request, view):
-        """Check active account status and Group-backed action permission."""
+        """Check active status, completed password setup, and Group permission."""
         user = request.user
         if not user or not user.is_authenticated or not user.is_active:
+            self.message = "An active authenticated user is required."
             return False
 
+        if _is_password_change_pending(user, request):
+            self.message = (
+                "Password change is required before accessing this resource."
+            )
+            return False
+
+        self.message = "You do not have permission to perform this action."
         module_code, action_code = self._resolve_target(request, view)
         if not module_code or not action_code:
             return False

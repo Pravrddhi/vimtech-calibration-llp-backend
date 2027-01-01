@@ -92,7 +92,13 @@ Requires `Authorization: Bearer <access_token>` and an active user (`is_active=T
 | --- | --- | --- | :---: | :---: | :---: | --- |
 | `dashboard` | `view_dashboard` | `view` | `true` | `true` | `true` | Frontend dashboard navigation |
 | `user_management` | `view_profile` | `view` | `true` | `true` | `true` | `GET /api/userdetails/` |
-| `user_management` | `create_user` | `create` | `true` | `false` | `false` | `POST /api/users/`, `GET /api/users/check-username/` |
+| `user_management` | `create_user` | `create` | `true` | `false` | `false` | `POST /api/users/`, `GET /api/users/user-types/`, `GET /api/users/check-username/` |
+| `user_management` | `view_users` | `view` | `true` | `false` | `false` | `GET /api/users/`, `GET /api/users/<id>/` |
+| `user_management` | `update_user` | `update` | `true` | `false` | `false` | `PATCH /api/users/<id>/` |
+| `user_management` | `activate_user` | `activate` | `true` | `false` | `false` | `PATCH /api/users/<id>/activate/` |
+| `user_management` | `deactivate_user` | `deactivate` | `true` | `false` | `false` | `PATCH /api/users/<id>/deactivate/` |
+| `user_management` | `delete_user` | `delete` | `true` | `false` | `false` | `DELETE /api/users/<id>/` |
+| `user_management` | `reset_user_password` | `custom` | `true` | `false` | `false` | `POST /api/users/<id>/reset-password/` |
 | `customer_master` | `view_customer` | `view` | `true` | `true` | `true` | `GET /api/customers/`, `GET /api/customers/<id>/` |
 | `customer_master` | `create_customer` | `create` | `true` | `false` | `false` | `POST /api/customers/` |
 | `customer_master` | `update_customer` | `update` | `true` | `true` | `false` | `PUT` / `PATCH /api/customers/<id>/` |

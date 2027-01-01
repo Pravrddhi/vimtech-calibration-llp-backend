@@ -71,6 +71,72 @@ DEFAULT_MODULES = [
                     CALIBRATION_ENGINEER_GROUP: False,
                 },
             },
+            {
+                "code": "view_users",
+                "name": "View Registered Users",
+                "action_type": "view",
+                "display_order": 3,
+                "groups": {
+                    ADMIN_GROUP: True,
+                    TECHNICAL_MANAGER_GROUP: False,
+                    CALIBRATION_ENGINEER_GROUP: False,
+                },
+            },
+            {
+                "code": "update_user",
+                "name": "Update User",
+                "action_type": "update",
+                "display_order": 4,
+                "groups": {
+                    ADMIN_GROUP: True,
+                    TECHNICAL_MANAGER_GROUP: False,
+                    CALIBRATION_ENGINEER_GROUP: False,
+                },
+            },
+            {
+                "code": "activate_user",
+                "name": "Activate User",
+                "action_type": "activate",
+                "display_order": 5,
+                "groups": {
+                    ADMIN_GROUP: True,
+                    TECHNICAL_MANAGER_GROUP: False,
+                    CALIBRATION_ENGINEER_GROUP: False,
+                },
+            },
+            {
+                "code": "deactivate_user",
+                "name": "Deactivate User",
+                "action_type": "deactivate",
+                "display_order": 6,
+                "groups": {
+                    ADMIN_GROUP: True,
+                    TECHNICAL_MANAGER_GROUP: False,
+                    CALIBRATION_ENGINEER_GROUP: False,
+                },
+            },
+            {
+                "code": "delete_user",
+                "name": "Delete User",
+                "action_type": "delete",
+                "display_order": 7,
+                "groups": {
+                    ADMIN_GROUP: True,
+                    TECHNICAL_MANAGER_GROUP: False,
+                    CALIBRATION_ENGINEER_GROUP: False,
+                },
+            },
+            {
+                "code": "reset_user_password",
+                "name": "Reset User Password",
+                "action_type": "custom",
+                "display_order": 8,
+                "groups": {
+                    ADMIN_GROUP: True,
+                    TECHNICAL_MANAGER_GROUP: False,
+                    CALIBRATION_ENGINEER_GROUP: False,
+                },
+            },
         ],
     },
     {

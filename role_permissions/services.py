@@ -12,7 +12,12 @@ def get_effective_permissions_map(
     Uses only Django Group membership (union of allows) and omits inactive
     modules or actions. Caches on the request object for intra-request reuse.
     """
-    if not user or not user.is_authenticated or not user.is_active:
+    if (
+        not user
+        or not user.is_authenticated
+        or not user.is_active
+        or getattr(user, "must_change_password", False)
+    ):
         return {}
 
     if request is not None:
@@ -63,7 +68,12 @@ def has_action_permission(
     request=None,
 ) -> bool:
     """Return True only if at least one of the user's groups allows the action."""
-    if not user or not user.is_authenticated or not user.is_active:
+    if (
+        not user
+        or not user.is_authenticated
+        or not user.is_active
+        or getattr(user, "must_change_password", False)
+    ):
         return False
     if not module_code or not action_code:
         return False
